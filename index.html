@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1017">
+<title>RITMO × GG FIT</title>
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/css/themes.css">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/layout.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+<!-- TELA DE CONTA E LOGIN · mostrada quando não há sessão ativa -->
+<div class="auth-screen hidden" id="authScreen">
+  <div class="auth-card">
+    <div class="brand-mark">RITMO<span> × </span>GG FIT</div>
+    <small style="color:var(--muted);font-size:.68rem;letter-spacing:2px">SUA VIDA. SEU JOGO.</small>
+    <h2 id="authTitle">Entrar na sua conta</h2>
+    <p class="auth-subtitle" id="authSubtitle">Sua jornada continua de onde parou, em qualquer dispositivo.</p>
+    <div class="auth-toggle">
+      <button type="button" class="active" id="authModeLogin">Entrar</button>
+      <button type="button" id="authModeSignup">Criar conta</button>
+    </div>
+    <div class="auth-message" id="authMessage"></div>
+    <form class="form" id="authForm">
+      <label id="authNameField" class="hidden">Nome de exibição<input class="input" id="authName" maxlength="24" placeholder="Como quer ser chamado?"></label>
+      <label>E-mail<input class="input" id="authEmail" type="email" required placeholder="voce@exemplo.com" autocomplete="email"></label>
+      <label>Senha<input class="input" id="authPassword" type="password" required minlength="6" placeholder="Mínimo de 6 caracteres" autocomplete="current-password"></label>
+      <button class="btn btn-primary" id="authSubmit" type="submit">Entrar</button>
+    </form>
+    <div class="auth-divider"><span>ou</span></div>
+    <button class="btn btn-block" type="button" id="authGoogle">Continuar com Google</button>
+    <button class="auth-link" type="button" id="authForgot">Esqueci minha senha</button>
+    <form class="form hidden" id="authRecoveryForm">
+      <label>Nova senha<input class="input" id="authNewPassword" type="password" required minlength="6" placeholder="Mínimo de 6 caracteres" autocomplete="new-password"></label>
+      <label>Confirmar nova senha<input class="input" id="authNewPasswordConfirm" type="password" required minlength="6" placeholder="Digite a nova senha de novo" autocomplete="new-password"></label>
+      <button class="btn btn-primary" id="authRecoverySubmit" type="submit">Salvar nova senha</button>
+    </form>
+    <button class="auth-link hidden" type="button" id="authRecoveryBack">Voltar para o login</button>
+    <p class="auth-note">Ao criar uma conta, seus dados passam a ser salvos na nuvem e continuam salvos também neste dispositivo.</p>
+    <div class="auth-offline hidden" id="authOfflineNote">Login na nuvem ainda não configurado neste app. Preencha SUPABASE_URL e SUPABASE_ANON_KEY no código (veja o README) para ativar.</div>
+  </div>
+</div>
+<div class="app" id="appRoot">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">RITMO<span> × </span>GG FIT</div>
+    <small>SUA VIDA. SEU JOGO.</small>
+  </div>
+
+  <div class="nav-label">JORNADA</div>
+  <nav class="nav" id="sideNav">
+    <button class="active" data-page="home"><span class="ico">⌂</span> Hoje</button>
+    <button data-page="missions"><span class="ico">◈</span> Missões</button>
+    <button data-page="workout"><span class="ico">⚡</span> GG FIT</button>
+    <button data-page="agenda"><span class="ico">▦</span> Agenda</button>
+    <button data-page="progress"><span class="ico">↗</span> Progressão</button>
+    <button data-page="finance"><span class="ico">◉</span> Finanças</button>
+    <button data-page="shop"><span class="ico">◇</span> Loja</button>
+    <button data-page="character"><span class="ico">♙</span> Personagem</button>
+    <button data-page="companion"><span class="ico">✧</span> Wattson</button>
+    <button data-page="review"><span class="ico">☑</span> Revisão diária</button>
+  </nav>
+  <div class="sidebar-bottom">RITMO × GG FIT · BUILD 1.0<br><span id="sidebarAccount">Modo local · sem login na nuvem</span><br>Seus dados ficam neste dispositivo.</div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn mobile-menu" onclick="toggleMobileNav()">☰</button>
+      <div>
+        <h1 id="topTitle">Painel de hoje</h1>
+        <p id="todayDate"></p>
+      </div>
+    </div>
+    <div class="top-stats">
+      <div class="stat-pill">⚡ <b id="topXP">0 XP</b></div>
+      <div class="stat-pill">◈ <b id="topCoins">0 MC</b></div>
+      <div class="stat-pill">♥ <b id="topHP">100 HP</b></div>
+    </div>
+  </header>
+
+  <!-- MENU DO CELULAR: todas as páginas (a barra de baixo só tem 5) -->
+  <div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="toggleMobileNav(false)"></div>
+  <nav class="mobile-nav-sheet" id="mobileNavSheet" aria-label="Menu do RITMO">
+    <div class="sheet-head"><strong>RITMO × GG FIT</strong><button class="btn btn-ghost btn-small" onclick="toggleMobileNav(false)">✕ Fechar</button></div>
+    <div class="sheet-grid">
+      <button data-page="home"><span>⌂</span> Hoje</button>
+      <button data-page="missions"><span>◈</span> Missões</button>
+      <button data-page="workout"><span>⚡</span> GG FIT</button>
+      <button data-page="agenda"><span>▦</span> Agenda</button>
+      <button data-page="progress"><span>↗</span> Progressão</button>
+      <button data-page="finance"><span>◉</span> Finanças</button>
+      <button data-page="shop"><span>◇</span> Loja</button>
+      <button data-page="character"><span>♙</span> Personagem</button>
+      <button data-page="companion"><span>✧</span> Wattson</button>
+      <button data-page="review"><span>☑</span> Revisão diária</button>
+    </div>
+  </nav>
+
+  <!-- HOJE -->
+  <section class="view active" id="page-home">
+    <div class="page-heading">
+      <span class="eyebrow">SEU PRÓXIMO NÍVEL COMEÇA AGORA</span>
+      <h2>Hoje é seu campo de jogo.</h2>
+      <p>Um passo concluído vale mais que dez planos abandonados.</p>
+    </div>
+
+    <div class="hud">
+      <div class="card player-card">
+        <div class="player-line">
+          <div class="avatar" id="homeAvatar">P</div>
+          <div style="flex:1">
+            <span class="eyebrow" id="homeRank">NOVATO</span>
+            <h3 id="homeName">Player</h3>
+            <p id="homeLevel">Nível 1 · Explorador</p>
+          </div>
+        </div>
+        <div style="margin-top:17px;display:flex;justify-content:space-between">
+          <span class="small muted">Experiência</span>
+          <b class="small" id="xpLabel">0 / 100 XP</b>
+        </div>
+        <div class="progress"><span id="xpBar"></span></div>
+      </div>
+
+      <div class="card metric">
+        <span class="eyebrow">VIDA</span>
+        <div class="big red" id="homeHP">100</div>
+        <div class="progress redbar"><span id="hpBar"></span></div>
+        <small class="muted" id="hpText">100 / 100 HP</small>
+      </div>
+
+      <div class="card metric">
+        <span class="eyebrow">MICROCOINS</span>
+        <div class="big gold" id="homeCoins">0</div>
+        <small class="muted">Moeda da sua jornada</small>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h3>Missões de hoje</h3>
+          <span class="chip" id="homeMissionCount">0/0</span>
+        </div>
+        <div id="homeMissions"></div>
+        <button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="go('missions')">Ver todas as missões →</button>
+      </div>
+
+      <div class="grid">
+        <div class="card boss">
+          <div class="card-head">
+            <h3>Chefe da semana</h3><span class="chip">BOSS</span>
+          </div>
+          <div class="boss-icon">👹</div>
+          <h3 id="bossName" style="margin:8px 0">Guardião da Constância</h3>
+          <p class="small muted" id="bossDescription">Conclua 5 treinos nesta semana.</p>
+          <div class="progress purplebar"><span id="bossBar"></span></div>
+          <div class="small muted" id="bossProgress" style="margin-top:7px">0/5 treinos</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Resumo da jornada</h3><span class="chip">HOJE</span></div>
+          <div class="grid grid-2">
+            <div><span class="eyebrow">MISSÕES</span><div class="big accent" id="summaryMissions">0</div></div>
+            <div><span class="eyebrow">TREINOS</span><div class="big cyan" id="summaryWorkouts">0</div></div>
+          </div>
+          <p class="small muted" id="dailyMessage">Escolha sua primeira missão.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MISSÕES -->
+  <section class="view" id="page-missions">
+    <div class="page-heading">
+      <span class="eyebrow">ROTINA E CONSISTÊNCIA</span>
+      <h2>Missões</h2>
+      <p>Organize o que precisa ser feito e registre o que realmente foi concluído.</p>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h3>Nova missão</h3><span class="chip">CRIAR</span></div>
+        <form class="form" id="missionForm">
+          <label>Nome da missão<input class="input" id="missionTitle" maxlength="65" placeholder="Ex.: Estudar programação" required></label>
+          <div class="form-row">
+            <label>Categoria
+              <select id="missionType">
+                <option value="daily">Diária</option>
+                <option value="habit">Hábito</option>
+                <option value="task">Tarefa</option>
+              </select>
+            </label>
+            <label>Dificuldade
+              <select id="missionDifficulty">
+                <option value="easy">Fácil</option>
+                <option value="medium">Média</option>
+                <option value="hard">Difícil</option>
+              </select>
+            </label>
+          </div>
+          <label>Recompensa em XP
+            <input class="input" id="missionXP" type="number" min="1" max="500" value="20">
+          </label>
+          <button class="btn btn-primary" type="submit">Criar missão</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Resumo</h3><span class="chip">HOJE</span></div>
+        <div class="grid grid-2">
+          <div><span class="eyebrow">CONCLUÍDAS</span><div class="big accent" id="missionDone">0</div></div>
+          <div><span class="eyebrow">PENDENTES</span><div class="big gold" id="missionPending">0</div></div>
+        </div>
+        <div class="separator"></div>
+        <label class="checkbox-line"><input type="checkbox" id="disciplineToggle"> Modo disciplinado</label>
+        <p class="small muted">Quando ativado, missões não concluídas podem causar dano ao fechar o dia. A revisão é sempre manual.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:15px">
+      <div class="card-head">
+        <h3>Suas missões</h3>
+        <select id="missionFilter" style="width:auto;padding:8px">
+          <option value="all">Todas</option>
+          <option value="daily">Diárias</option>
+          <option value="habit">Hábitos</option>
+          <option value="task">Tarefas</option>
+        </select>
+      </div>
+      <div id="missionList"></div>
+    </div>
+  </section>
+
+  <!-- GG FIT -->
+  <section class="view" id="page-workout">
+    <div class="page-heading">
+      <span class="eyebrow">TREINO EM CASA</span>
+      <h2>GG FIT</h2>
+      <p>Movimento registrado, evolução acompanhada.</p>
+    </div>
+    <div class="fit-safety">⚠️ Respeite seus limites: aqueça antes, mantenha a técnica e pare se sentir dor aguda, tontura ou falta de ar. Treino bom é treino que você consegue repetir amanhã.</div>
+    <div class="card-head"><h3>Biblioteca de treinos</h3><span class="chip" id="fitCount">TREINOS EM CASA</span></div>
+    <div class="fit-filters" id="fitFilters"></div>
+    <div class="fit-grid" id="fitLibrary"></div>
+    <div class="card hidden" id="fitDetail" style="margin-top:15px"></div>
+    <div class="separator"></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h3>Registrar treino livre</h3><span class="chip">ADAPTÁVEL</span></div>
+        <form class="form" id="workoutForm">
+          <label>Tipo de treino
+            <select id="workoutType">
+              <option value="full">Corpo inteiro</option>
+              <option value="upper">Membros superiores</option>
+              <option value="lower">Membros inferiores</option>
+              <option value="core">Abdômen e core</option>
+              <option value="cardio">Cardio</option>
+              <option value="mobility">Mobilidade e alongamento</option>
+            </select>
+          </label>
+          <label>Intensidade
+            <select id="workoutIntensity">
+              <option value="light">Leve</option>
+              <option value="normal" selected>Moderada</option>
+              <option value="strong">Intensa</option>
+            </select>
+          </label>
+          <label>Duração (minutos)
+            <input class="input" id="workoutMinutes" type="number" min="1" max="240" value="20">
+          </label>
+          <button class="btn btn-primary" type="submit">Registrar treino concluído</button>
+        </form>
+      </div>
+      <div class="card">
+        <span class="eyebrow">TREINOS NESTA SEMANA</span>
+        <div class="big cyan" id="weeklyWorkouts">0</div>
+        <p class="small muted">Meta semanal: 5 treinos.</p>
+        <div class="progress cyanbar"><span id="weeklyWorkoutBar"></span></div>
+        <div class="separator"></div>
+        <span class="eyebrow">TEMPO TOTAL DE TREINO</span>
+        <div class="big" id="totalWorkoutMinutes">0 min</div>
+        <p class="small muted">Cada registro conta para sua evolução.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:15px">
+      <div class="card-head"><h3>Histórico de treinos</h3><span class="chip">REGISTROS</span></div>
+      <div id="workoutHistory"></div>
+    </div>
+  </section>
+
+  <!-- AGENDA -->
+  <section class="view" id="page-agenda">
+    <div class="page-heading">
+      <span class="eyebrow">PLANEJAMENTO</span>
+      <h2>Agenda</h2>
+      <p>Compromissos, eventos e prazos.</p>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Novo evento</h3>
+        <form class="form" id="eventForm">
+          <label>Nome<input class="input" id="eventTitle" maxlength="70" required placeholder="Ex.: Entregar projeto"></label>
+          <div class="form-row">
+            <label>Data<input class="input" id="eventDate" type="date" required></label>
+            <label>Horário<input class="input" id="eventTime" type="time"></label>
+          </div>
+          <label>Observação<input class="input" id="eventNote" maxlength="140" placeholder="Opcional"></label>
+          <button class="btn btn-primary">Adicionar evento</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Próximos compromissos</h3>
+        <div id="upcomingEvents"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROGRESSÃO -->
+  <section class="view" id="page-progress">
+    <div class="page-heading">
+      <span class="eyebrow">EVOLUÇÃO</span>
+      <h2>Progressão</h2>
+      <p>O histórico daquilo que você construiu.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><span class="eyebrow">NÍVEL</span><div class="big accent" id="progressLevel">1</div></div>
+      <div class="card"><span class="eyebrow">XP TOTAL</span><div class="big cyan" id="progressXP">0</div></div>
+      <div class="card"><span class="eyebrow">DIAS PERFEITOS</span><div class="big gold" id="perfectDays">0</div></div>
+    </div>
+    <div class="grid grid-2" style="margin-top:15px">
+      <div class="card">
+        <h3>Conquistas</h3>
+        <div id="achievements"></div>
+      </div>
+      <div class="card">
+        <h3>Estatísticas</h3>
+        <div class="list-row"><span class="muted small">Missões concluídas</span><b id="statMissions">0</b></div>
+        <div class="list-row"><span class="muted small">Treinos registrados</span><b id="statWorkouts">0</b></div>
+        <div class="list-row"><span class="muted small">Dias revisados</span><b id="statReviews">0</b></div>
+        <div class="list-row"><span class="muted small">Maior sequência</span><b id="statStreak">0 dias</b></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:15px">
+      <div class="card-head"><h3>Histórico recente</h3></div>
+      <div id="activityHistory"></div>
+    </div>
+  </section>
+
+  <!-- FINANÇAS -->
+  <section class="view" id="page-finance">
+    <div class="page-heading">
+      <span class="eyebrow">ECONOMIA PESSOAL</span>
+      <h2>Finanças</h2>
+      <p>Microcoins são uma moeda interna. Não representam dinheiro real.</p>
+    </div>
+    <div class="card player-card" style="margin-bottom:15px">
+      <span class="eyebrow">CARTEIRA DE MICROCOINS</span>
+      <div class="big gold" id="walletBalance">0 ◈</div>
+      <p class="small muted">Saldo disponível para recompensas e compras na loja.</p>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Registrar movimentação</h3>
+        <form class="form" id="transactionForm">
+          <label>Descrição<input class="input" id="transactionTitle" maxlength="70" required></label>
+          <div class="form-row">
+            <label>Tipo<select id="transactionType"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
+            <label>Valor<input class="input" id="transactionValue" type="number" min="1" max="1000000" required></label>
+          </div>
+          <button class="btn btn-primary">Registrar</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Movimentações</h3>
+        <div id="transactionHistory"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOJA -->
+  <section class="view" id="page-shop">
+    <div class="page-heading">
+      <span class="eyebrow">RECOMPENSAS</span>
+      <h2>Loja</h2>
+      <p>Troque Microcoins por recompensas definidas por você.</p>
+    </div>
+    <div class="grid grid-3" id="shopGrid"></div>
+    <div class="card" style="margin-top:15px">
+      <h3>Adicionar recompensa personalizada</h3>
+      <form class="form" id="rewardForm">
+        <div class="form-row">
+          <label>Nome<input class="input" id="rewardName" maxlength="45" required placeholder="Ex.: Uma noite de filme"></label>
+          <label>Preço em MC<input class="input" id="rewardPrice" type="number" min="1" max="100000" required></label>
+        </div>
+        <button class="btn btn-primary">Adicionar à loja</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- PERSONAGEM -->
+  <section class="view" id="page-character">
+    <div class="page-heading">
+      <span class="eyebrow">SUA IDENTIDADE</span>
+      <h2>Personagem</h2>
+      <p>Configure a identidade da sua jornada.</p>
+    </div>
+    <div class="card">
+      <div class="player-line" style="margin-bottom:20px">
+        <div class="avatar" id="characterAvatar">P</div>
+        <div><span class="eyebrow" id="characterRank">NOVATO</span><h3 id="characterName">Player</h3><p class="muted small" id="characterClass">Explorador</p></div>
+      </div>
+      <form class="form" id="profileForm">
+        <label>Nome<input class="input" id="profileName" maxlength="24" required></label>
+        <label>Classe<input class="input" id="profileClass" maxlength="32" placeholder="Explorador"></label>
+        <label>Objetivo atual<input class="input" id="profileGoal" maxlength="120" placeholder="O que você quer alcançar?"></label>
+        <label>Regra pessoal<input class="input" id="profileRule" maxlength="120" placeholder="Sua regra de ouro"></label>
+        <button class="btn btn-primary">Salvar personagem</button>
+      </form>
+    </div>
+    <!-- CONTA · FASE 1 SUPABASE -->
+    <div class="card" style="margin-top:15px">
+      <h3>Conta</h3>
+      <div class="account-row"><span>E-mail</span><b id="accountEmail">—</b></div>
+      <div class="account-row"><span>Nome de exibição</span><b id="accountName">—</b></div>
+      <div class="account-row"><span>Status</span><b id="accountStatus">Sem login na nuvem</b></div>
+      <p class="small muted" id="accountNote">Seus dados estão salvos apenas neste dispositivo. Faça login para sincronizar sua jornada na nuvem.</p>
+      <div class="form-row">
+        <button class="btn" id="accountLoginButton">Entrar / criar conta</button>
+        <button class="btn btn-danger hidden" id="accountLogoutButton">Sair da conta</button>
+      </div>
+      <button class="btn btn-ghost btn-block hidden" id="accountLinkGoogleButton" style="margin-top:10px">Vincular conta Google</button>
+      <p class="small muted hidden" id="accountLinkNote" style="margin-top:8px">Vincular o Google permite entrar com ele depois, usando esta mesma conta.</p>
+    </div>
+  </section>
+
+  <!-- COMPANHEIRO -->
+  <section class="view" id="page-companion">
+    <div class="page-heading">
+      <span class="eyebrow">COMPANHEIRO DE JORNADA</span>
+      <h2>Wattson</h2>
+      <p>Assistente local: um modelo no seu aparelho, ou o modo básico por regras. Sem API paga, funciona offline após o download.</p>
+    </div>
+    <div class="card">
+      <div class="player-line" style="margin-bottom:15px">
+        <div class="avatar">W</div>
+        <div><h3>Wattson</h3><p id="wattsonModeLabel">Modo básico por regras</p></div>
+      </div>
+      <div class="chat-log" id="chatLog">
+        <div class="bubble bot">Estou por aqui. Qual é a próxima missão que precisamos tirar do papel?</div>
+      </div>
+      <form class="chat-form" id="chatForm" onsubmit="return false">
+        <input class="input" id="chatInput" maxlength="500" placeholder="Escreva sua mensagem..." required>
+        <button type="submit" class="btn btn-primary">Enviar</button>
+        <button type="button" class="btn btn-ghost hidden" id="chatStopBtn">Parar</button>
+      </form>
+      <p class="footer-note">IA 100% local quando um modelo está instalado. A memória da conversa fica só neste aparelho e não entra na sincronização.</p>
+    </div>
+    <div class="card" id="wattsonAiPanel" style="margin-top:15px">
+      <div class="card-head"><h3>Wattson AI</h3><span class="chip">MODO BÁSICO</span></div>
+      <p class="small muted">Carregando compatibilidade do aparelho…</p>
+    </div>
+  </section>
+
+  <!-- REVISÃO -->
+  <section class="view" id="page-review">
+    <div class="page-heading">
+      <span class="eyebrow">FECHAMENTO DO CICLO</span>
+      <h2>Revisão diária</h2>
+      <p>Revise o dia antes de encerrar sua jornada.</p>
+    </div>
+    <div class="card">
+      <div class="review-summary">
+        <div><span class="eyebrow">VIDA ATUAL</span><div class="big red"><span id="reviewHP">100</span><small class="muted" style="font-size:.9rem"> / 100</small></div></div>
+        <span class="chip" id="reviewStatus">Não iniciado</span>
+      </div>
+      <div class="progress redbar"><span id="reviewHPBar"></span></div>
+      <div class="separator"></div>
+      <div id="reviewMissionList"></div>
+      <div class="separator"></div>
+      <p class="small muted" id="reviewExplanation">Inicie seu dia no botão abaixo. Você poderá fechá-lo uma única vez.</p>
+      <button class="btn btn-primary btn-block" id="reviewButton">Iniciar dia</button>
+    </div>
+    <div class="card" style="margin-top:15px">
+      <h3>Regras de revisão</h3>
+      <p class="small muted">Sem modo disciplinado, missões pendentes não causam dano. Com modo disciplinado, o dano é calculado no fechamento. XP nunca é removido. Um dia perfeito recupera vida. Não existe punição automática por deixar uma missão pendente.</p>
+    </div>
+  </section>
+
+  <div class="footer-note">RITMO × GG FIT · Seus dados pertencem a você.</div>
+</main>
+
+<nav class="bottom-nav" id="bottomNav">
+  <button class="active" data-page="home"><span>⌂</span>Hoje</button>
+  <button data-page="missions"><span>◈</span>Missões</button>
+  <button data-page="workout"><span>⚡</span>Treino</button>
+  <button data-page="progress"><span>↗</span>Progresso</button>
+  <button data-page="review"><span>☑</span>Revisão</button>
+</nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="confirmTitle">Confirmar ação</h3><button class="btn btn-ghost" onclick="closeModal()">✕</button></div>
+    <p class="muted small" id="confirmText"></p>
+    <div class="form-row" style="margin-top:20px">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" id="confirmAction">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+<script>
+/* Autocura da atualização: HTML vem network-first (fresco), mas o SW
+   anterior servia JS cache-first — página nova com JS velho já deixou
+   o chat sem handler e o painel preso em "Carregando…" no POCO. Se o
+   marcador do main.js não bater, força update do SW e recarrega UMA
+   vez (trava anti-loop na aba). */
+(function () {
+  var EXPECTED = '20261217-wattson-cancelar';
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (window.__RITMO_BUILD === EXPECTED) return;
+      try {
+        if (sessionStorage.getItem('ritmo-stale-reload')) return;
+        sessionStorage.setItem('ritmo-stale-reload', '1');
+      } catch (e) { /* segue sem trava */ }
+      var reload = function () { location.reload(); };
+      if (!('serviceWorker' in navigator)) { reload(); return; }
+      navigator.serviceWorker.getRegistration()
+        .then(function (reg) { return reg ? reg.update() : null; })
+        .then(function () { setTimeout(reload, 1200); })
+        .catch(reload);
+      setTimeout(reload, 5000); // teto: nunca fica preso esperando SW
+    }, 1500);
+  });
+})();
+</script>
+</body>
+</html>
